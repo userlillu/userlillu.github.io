@@ -79,7 +79,7 @@ function full(s,role){
     'a=ice-ufrag:'+w[0]+'\r\na=ice-pwd:'+w[1]+'\r\na=fingerprint:sha-256 '+w[2].match(/../g).join(':')+'\r\na=setup:'+role+'\r\na=mid:0\r\na=sctp-port:5000\r\na=max-message-size:262144\r\n';
 }
 var bits=[];
-function piece(b){var h=new Uint8Array(b,0,4),i=h[0]|h[1]<<8,n=h[2]|h[3]<<8;if(i===0)bits=[];bits.push(new Uint8Array(b,4));if(i===n-1&&bits.length===n){var all=0,o=0;bits.forEach(function(x){all+=x.length});var u=new Uint8Array(all);bits.forEach(function(x){u.set(x,o);o+=x.length});bits=[];ground(u.buffer)}}
+function piece(b){var h=new Uint8Array(b,0,4),i=h[0]|h[1]<<8,n=h[2]|h[3]<<8,what=n&0xc000;n&=0x3fff;if(i===0)bits=[];bits.push(new Uint8Array(b,4));if(i===n-1&&bits.length===n){var all=0,o=0;bits.forEach(function(x){all+=x.length});var u=new Uint8Array(all);bits.forEach(function(x){u.set(x,o);o+=x.length});bits=[];if(what)dress(what===0x4000?'grip':'bottom',u.buffer);else ground(u.buffer)}}
 async function answer(offer){
   if(pc)try{pc.close()}catch(e){}fast=null;var p=pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]}),at=offer.indexOf(';');
   p.ondatachannel=function(e){var c=e.channel;c.binaryType='arraybuffer';if(c.label==='f'){c.onmessage=function(m){news(m.data)};c.onclose=function(){if(fast===c)fast=null};var go=function(){fast=c};if(c.readyState==='open')go();else c.onopen=go}else c.onmessage=function(m){piece(m.data)}};
@@ -196,7 +196,9 @@ P.floor_=shader('attribute vec2 p;uniform vec4 spot;uniform vec2 here,face;unifo
 var quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
 var big=(gl.getExtension('EXT_texture_filter_anisotropic')||{}).TEXTURE_MAX_ANISOTROPY_EXT;
 function picture(t,im,clamp){gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);var w=clamp?gl.CLAMP_TO_EDGE:gl.REPEAT;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,w);if(big)gl.texParameterf(gl.TEXTURE_2D,big,4)}
-['bottom','grip','metal','ply','wheel'].forEach(function(k){var t=tex[k]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array(k=='grip'?[20,20,20]:[120,120,120]));var im=new Image();im.onload=function(){picture(t,im,false)};im.src=asset(k)});
+var worn={};['bottom','grip','metal','ply','wheel'].forEach(function(k){var t=tex[k]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array(k=='grip'?[20,20,20]:[120,120,120]));var im=new Image();im.onload=function(){if(!worn[k])picture(t,im,false)};im.src=asset(k)});
+// the board he picked in the game
+function dress(k,b){worn[k]=1;if(!tex[k])return;var im=new Image();im.onload=function(){picture(tex[k],im,false);URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(new Blob([b],{type:'image/jpeg'}))}
 // color, then: texture, metal, shine, grip
 var MAT=[[[.017,.017,.018],null,0,.3,0],[[1,1,1],'metal',1,.55,0],[[.55,.56,.58],null,1,.72,0],[[.77,.32,.024],null,0,.6,0],[[.012,.012,.014],null,.2,.6,0],[[1,1,1],'bottom',0,.62,0],[[1,1,1],'ply',0,.45,0],[[1.1,1.1,1.1],'grip',0,.1,1],[[1,1,1],'wheel',0,.55,0],[[.58,.024,.013],null,0,.6,0]];
 fetch(asset('board')).then(function(r){return r.arrayBuffer()}).then(function(b){
