@@ -52,7 +52,7 @@ function pump(){
   .catch(function(){state('lost the game, looking for it');posting=false;setTimeout(connect,1000)});
 }
 // ------------------------------------------------ the same over the internet page: the code in the link finds the game, then the two talk straight to each other
-var GAME='8e4753cb-99a5-47d7-b174-7c44bf16ec65',LOBBY='https://lobby.services.api.unity.com/v1/lobbies',last=[],fast=null,pc=null,me=null,lobby=null,used='';
+var GAME='8e4753cb-99a5-47d7-b174-7c44bf16ec65',LOBBY='https://lobby.services.api.unity.com/v1',last=[],fast=null,pc=null,me=null,lobby=null,used='';
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
 async function api(url,method,body,head){
   var r=await fetch(url,{method:method,headers:Object.assign({'Content-Type':'application/json'},head||{}),body:body?JSON.stringify(body):undefined}),t=await r.text(),j={};try{j=JSON.parse(t)}catch(e){}
