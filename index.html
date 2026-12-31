@@ -29,7 +29,7 @@ button:active{opacity:1}
 <script>
 'use strict';
 var $=function(i){return document.getElementById(i)},K='?k='+(new URLSearchParams(location.search).get('k')||'');
-var WEB=!new URLSearchParams(location.search).get('k'),CODE=location.hash.slice(1).replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+var WEB=!new URLSearchParams(location.search).get('k'),HAND=!WEB||new URLSearchParams(location.search).get('h'),CODE=location.hash.slice(1).replace(/[^A-Za-z0-9]/g,'').toUpperCase();
 function asset(k){return WEB?k+(k==='board'?'.bin':'.jpg'):'/'+k+K}
 // ------------------------------------------------ talking to the game
 var ws=null,open=false,posting=false,out=[],push=0,brake=0,center=0,reset=0,stance=0,angle=0,seen=0,n=0,running=false,said='';
@@ -103,11 +103,13 @@ async function radio(){
 }
 window.addEventListener('hashchange',function(){location.reload()});
 function f(v){return(v||0).toFixed(3)}
+// where a hand is resting on the board: 0..1 across and along, -1 when there is none
+function grip(){if(!HAND)return[];for(var k in touches){var t=touches[k];if(!t.moved)return[(t.x/innerWidth).toFixed(2),(t.y/innerHeight).toFixed(2)]}return[-1,-1]}
 var tiltX=0,tiltY=0;
 function motion(e){
   var a=e.accelerationIncludingGravity,r=e.rotationRate;if(!a||a.x===null)return;
   seen++;r=r||{};tiltX+=((a.x||0)/9.8-tiltX)*.2;tiltY+=((a.y||0)/9.8-tiltY)*.2;
-  send([n++,(e.timeStamp||performance.now()).toFixed(1),f(a.x),f(a.y),f(a.z),f(r.alpha),f(r.beta),f(r.gamma),push,brake,center,reset,stance,angle].join(','));
+  send([n++,(e.timeStamp||performance.now()).toFixed(1),f(a.x),f(a.y),f(a.z),f(r.alpha),f(r.beta),f(r.gamma),push,brake,center,reset,stance,angle].concat(grip()).join(','));
 }
 function awake(){if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){})}
 $('start').addEventListener('click',function(){
